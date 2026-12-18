@@ -23,6 +23,9 @@ class ScheduleHandler {
     setupSchedule() {
         // Планировщик сообщений о матче
         this.scheduleMatchdayMessage();
+
+        // Планировщик сообщений о турнире
+        this.scheduleTournamentMessage();
         
         // Планировщик уведомлений
         this.scheduleNotificationMessage();
@@ -32,6 +35,7 @@ class ScheduleHandler {
         
         logger.info('Расписание настроено', {
             matchday: config.schedule.matchday,
+            tournament: config.schedule.tournament,
             notification: config.schedule.notification,
             clearDB: config.schedule.clearDB
         });
@@ -46,6 +50,14 @@ class ScheduleHandler {
         });
         
         this.jobs.set('matchday', job);
+    }
+
+    scheduleTournamentMessage() {
+        const job = schedule.scheduleJob(config.schedule.tournament, () => {
+            this.handleTournamentMessage();
+        });
+
+        this.jobs.set('tournament', job);
     }
     
     /**
@@ -73,12 +85,12 @@ class ScheduleHandler {
     /**
      * Обрабатывает сообщение о матче
      */
-    handleMatchdayMessage() {
+    async handleMatchdayMessage() {
         try {
             const gif = randomArray(gifs.start);
             const { getScheduledText } = scheduled;
             
-            this.bot.sendDocument(config.bot.chatId, gif, {
+            await this.bot.sendDocument(config.bot.chatId, gif, {
                 caption: getScheduledText(),
                 parse_mode: 'HTML'
             });
@@ -87,6 +99,16 @@ class ScheduleHandler {
             
         } catch (error) {
             errorHandler.handleError(error, { action: 'matchday_message' });
+        }
+    }
+
+    async handleTournamentMessage() {
+        try {
+            const { SCHEDULED_CUP_SQUADS } = scheduled;
+            await this.bot.sendMessage(config.bot.chatId, SCHEDULED_CUP_SQUADS, { parse_mode: 'HTML' });
+            logger.info('Отправлено сообщение о турнире', { chatId: config.bot.chatId });
+        } catch (error) {
+            errorHandler.handleError(error, { action: 'tournament_message' });
         }
     }
     

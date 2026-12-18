@@ -13,6 +13,34 @@ const SCHEDULED_TEXT_BODY = `Ставь <b>+</b>, чтобы попасть в �
 
 `;
 
+const SCHEDULED_CUP_SQUADS = `Добрый вечер, джентльмены!😊
+Весь год я присматривал за вами, считал и делил. Теперь пришло время для более трудной задачи — разделить на турнире. Мне передали пожелания и ваши вратарские навыки.
+
+<b>Составы на Турнир Золотого Дождя:</b>
+
+<b>По второй схеме</b>
+Валерий Вр
+Максим Вр2
+Влад
+Денис
+Сергей
+
+<b>Яйца МТС</b>
+Илья Вр
+Георгий Вр2
+Наиль
+Ярик
+Женя
+
+<b>Динамо Киров</b>
+Сергей С Вр
+Константин Вр2
+Александр
+Михаил
+Max
+
+`;
+
 /**
  * Возвращает текст сообщения о регистрации с учётом дня недели
  * @param {Date} [date=new Date()] - Дата для определения локации матча
@@ -105,6 +133,7 @@ function generateValidatedRegistrationMessage(options = {}) {
 module.exports = {
     getScheduledText,
     MATCH_REMINDER,
+    SCHEDULED_CUP_SQUADS,
     MESSAGES,
     generateRegistrationMessage,
     validateMessageOptions,
