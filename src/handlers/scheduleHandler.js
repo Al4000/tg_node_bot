@@ -24,8 +24,8 @@ class ScheduleHandler {
         // Планировщик сообщений о матче
         this.scheduleMatchdayMessage();
 
-        // Планировщик сообщений о турнире
-        this.scheduleTournamentMessage();
+        // Планировщик отложенного сообщения
+        // this.scheduleMessage();
         
         // Планировщик уведомлений
         this.scheduleNotificationMessage();
@@ -52,12 +52,12 @@ class ScheduleHandler {
         this.jobs.set('matchday', job);
     }
 
-    scheduleTournamentMessage() {
-        const job = schedule.scheduleJob(config.schedule.tournament, () => {
-            this.handleTournamentMessage();
+    scheduleMessage() {
+        const job = schedule.scheduleJob(config.schedule.message, () => {
+            this.handleMessage();
         });
 
-        this.jobs.set('tournament', job);
+        this.jobs.set('message', job);
     }
     
     /**
@@ -102,13 +102,13 @@ class ScheduleHandler {
         }
     }
 
-    async handleTournamentMessage() {
+    async handleMessage() {
         try {
-            const { SCHEDULED_CUP_SQUADS } = scheduled;
-            await this.bot.sendMessage(config.bot.chatId, SCHEDULED_CUP_SQUADS, { parse_mode: 'HTML' });
+            const { SCHEDULED_MESSAGE } = scheduled;
+            await this.bot.sendMessage(config.bot.chatId, SCHEDULED_MESSAGE, { parse_mode: 'HTML' });
             logger.info('Отправлено сообщение о турнире', { chatId: config.bot.chatId });
         } catch (error) {
-            errorHandler.handleError(error, { action: 'tournament_message' });
+            errorHandler.handleError(error, { action: 'message' });
         }
     }
     
