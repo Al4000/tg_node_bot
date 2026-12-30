@@ -10,6 +10,12 @@ const { getLineUp, getSquads, getSquadsTournament } = require('../commands');
 const { GREETINGS, ANSWERS } = require('../const');
 const config = require('../config');
 
+// Личные сообщения основного админа пересылаются в рабочий чат отдельным
+// обработчиком. Не выполняем команды в личке повторно, иначе ответ приходит
+// в личный чат (например, «Сегодня голяк»), а команда уже отрабатывает в группе.
+const isForwardedPrivateMessage = (msg) =>
+    msg?.chat?.type === 'private' && msg?.from?.id === config.bot.adminId;
+
 class CommandHandler {
     constructor(bot, db) {
         this.bot = bot;
@@ -19,22 +25,34 @@ class CommandHandler {
     
     setupCommands() {
         // Команда приветствия
-        this.bot.onText(/\/zdarovadenis/, (msg) => this.handleGreeting(msg));
+        this.registerCommand(/\/zdarovadenis/, this.handleGreeting);
         
         // Команда состава
-        this.bot.onText(/\/sostav/, (msg) => this.handleLineUp(msg));
+        this.registerCommand(/\/sostav/, this.handleLineUp);
         
         // Команда разделения на команды (только для админа)
-        this.bot.onText(/\/denispodeli/, (msg) => this.handleSquads(msg));
+        this.registerCommand(/\/denispodeli/, this.handleSquads);
         
         // Команда турнира (только для админа)
-        this.bot.onText(/\/turnir/, (msg) => this.handleTournament(msg));
+        this.registerCommand(/\/turnir/, this.handleTournament);
         
         // Команда подсказки
-        this.bot.onText(/\/podskazhi/, (msg) => this.handleHint(msg));
+        this.registerCommand(/\/podskazhi/, this.handleHint);
         
         // Команда отмены (только для админа)
-        this.bot.onText(/\/галяотмена/, (msg) => this.handleCancel(msg));
+        this.registerCommand(/\/галяотмена/, this.handleCancel);
+    }
+
+    /**
+     * Регистрирует команду, исключая личные сообщения основного админа:
+     * они пересылаются в рабочий чат отдельным обработчиком.
+     */
+    registerCommand(pattern, handler) {
+        this.bot.onText(pattern, (msg) => {
+            if (!isForwardedPrivateMessage(msg)) {
+                handler.call(this, msg);
+            }
+        });
     }
     
     /**

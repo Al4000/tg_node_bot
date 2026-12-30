@@ -9,6 +9,8 @@ const { randomArray, findLastIndex, setReaction, chatHelper } = require('../util
 const { emoji, GOALKEEPER_MESSAGE } = require('../const');
 const config = require('../config');
 
+const isForwardedPrivateMessage = (msg) => msg?.chat?.type === 'private' && msg?.from?.id === config.bot.adminId;
+
 class MessageHandler {
     constructor(bot, db, openai) {
         this.bot = bot;
@@ -19,22 +21,34 @@ class MessageHandler {
     
     setupMessageHandlers() {
         // Обработка регистрации (+)
-        this.bot.onText(config.patterns.registration, (msg) => this.handleRegistration(msg));
+        this.registerTextHandler(config.patterns.registration, this.handleRegistration);
         
         // Обработка отмены регистрации (-)
-        this.bot.onText(config.patterns.unregistration, (msg) => this.handleUnregistration(msg));
+        this.registerTextHandler(config.patterns.unregistration, this.handleUnregistration);
         
         // Обработка слова "расход"
-        this.bot.onText(config.patterns.expenditure, (msg) => this.handleExpenditure(msg));
+        this.registerTextHandler(config.patterns.expenditure, this.handleExpenditure);
         
         // Обработка изменения maxPlayers админом (Состав:N)
-        this.bot.onText(/^Состав:\s*(\d+)$/i, (msg) => this.handleMaxPlayersUpdate(msg));
+        this.registerTextHandler(config.patterns.maxPlayersUpdate, this.handleMaxPlayersUpdate);
 
         // Пересылка личных сообщений админа в рабочий чат
         this.bot.on('message', (msg) => this.handlePrivateChatMessage(msg));
         
         // Обработка всех сообщений (для AI)
         this.bot.on('message', (msg) => this.handleGeneralMessage(msg));
+    }
+
+    /**
+     * Регистрирует текстовый обработчик, исключая личные сообщения
+     * основного админа, которые пересылаются в рабочий чат.
+     */
+    registerTextHandler(pattern, handler) {
+        this.bot.onText(pattern, (msg) => {
+            if (!isForwardedPrivateMessage(msg)) {
+                handler.call(this, msg);
+            }
+        });
     }
 
     /**
@@ -164,6 +178,10 @@ class MessageHandler {
      */
     async handleGeneralMessage(msg) {
         try {
+            if (isForwardedPrivateMessage(msg)) {
+                return;
+            }
+
             const text = msg?.text;
             const chatId = msg?.chat?.id;
             
@@ -291,7 +309,7 @@ class MessageHandler {
             const text = msg?.text;
             
             // Извлекаем число из сообщения вида "Состав:12"
-            const match = text.match(/^Состав:\s*(\d+)$/i);
+            const match = text.match(config.patterns.maxPlayersUpdate);
             if (!match) {
                 return;
             }

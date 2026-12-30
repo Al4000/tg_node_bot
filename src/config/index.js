@@ -63,6 +63,7 @@ const config = {
         registration: /\+/,
         unregistration: /^-+$/gm,
         expenditure: /[Рр]асход/,
+        maxPlayersUpdate: /^Состав:\s*(\d+)$/i,
         helpRequest: /(?<!\p{L})(?:[Пп]одскажи|[Вв]ертухай)(?!\p{L})/u
     },
 };
